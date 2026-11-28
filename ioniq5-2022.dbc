@@ -392,14 +392,15 @@ BO_ 56 Power_Status: 8 Vector__XXX
 	SG_ Power_Status_Detail : 8|8@1+ (1,0) [0|255] "" Vector__XXX
 CM_ BO_ 56 "a.k.a. VCU VCU_01_10ms_3 in gen5w_hu_rx.dbc";
 
-CM_ BO_ 56 "POWER_STATUS (0x038) power/READY frame. LS nibble of byte 0: 0x00 = asleep, 0x01 = awake but off, 0x02 = ON (not ready), 0x04 = READY, 0x06 = plugged in or remotely woken up. Byte 1: 0x8D = charging session active, 0xAB = VCU boot/wake transient, 0x00 = idle.";
+CM_ BO_ 56 "POWER_STATUS (0x038) power/READY frame. LS nibble of byte 0: 0x00 = asleep, 0x01 = awake but off, 0x02 = ON (not ready), 0x04 = READY, 0x06 = plugged in or remotely woken up.";
 CM_ BO_ 56 "CHARGING STATUS based on logs in tylerharvey/Ioniq5_CAN/CAN_logs/WiCAN_MITM: charging = 06 8D 00 00 60|20 39 82 D4 (51 frames in M-CAN_MITM_charging_9p6kW.csv); plugged but idle = 01 00 00 00 60 39 02 00 (72 frames in M-CAN_MITM_plugged_in_not_charging.csv).";
-CM_ BO_ 56 "Byte 1 = 0x8D tracks the charging SESSION, not the connector. In M-CAN_MITM_plugged_in_car-off_charging.csv the cable stayed plugged for all 43.8 s, yet byte 1 flips 0x8D -> 0x00 at t = 10.24 s and back to 0x8D at t = 16.48 s, with byte 0 flipping 0x06 -> 0x01 in step. So 0x8D does not mean the plug is present.";
+CM_ BO_ 56 "Byte 1 = 0x8D for active 240V charging sessions, it seems. In M-CAN_MITM_plugged_in_car-off_charging.csv the cable stayed plugged for all 43.8 s, yet byte 1 flips 0x8D -> 0x00 at t = 10.24 s and back to 0x8D at t = 16.48 s, with byte 0 flipping 0x06 -> 0x01 in step.";
+CM_ BO_ 56 "0xAB is unclear and appears in 120V charging sessions and remote wakes. More work needed.";
 CM_ SG_ 56 Power_Status_Ready "LS nibble of byte 0 (mask 0x0F)";
-CM_ SG_ 56 Power_Status_Detail "byte 1 (D2): 0x8D = charging session active (not mere plug presence); 0xAB = VCU boot/wake transient (1-6 frames, remote wake); 0x00 = plugged-but-idle or unplugged.";
+CM_ SG_ 56 Power_Status_Detail "byte 1 (D2): 0x8D = (240V?) charging session active; 0xAB = VCU boot/wake transient OR a 120 V Level 1 charging session; 0x00 = plugged-but-idle or unplugged.";
 
 VAL_ 56 Power_Status_Ready 0 "Off_Asleep" 1 "Off_Awake" 2 "ON_Not_Ready" 4 "READY" 6 "Plugged_In_Or_Remote_Wake" ;
-VAL_ 56 Power_Status_Detail 0 "Idle" 141 "Charging_Session_Active" 171 "Boot_Wake_Transient" ;
+VAL_ 56 Power_Status_Detail 0 "Idle" 141 "Charging_Session_Active" 171 "Boot_Wake_Or_Level1_Charge" ;
 
 BO_ 1256 Distance_Flag_Display: 8 Vector__XXX
 	SG_ Distance_Unit : 0|4@1+ (1,0) [0|0] "" Vector__XXX
