@@ -209,9 +209,9 @@ BO_ 764 Battery_Info: 8 Vector__XXX
 CM_ BO_ 764 "Battery_Info (0x2FC): byte 7 = SOC, factor 0.5, 0-100%.";
 
 BO_ 782 Charging_Power: 8 Vector__XXX
-	SG_ Charging_Power_kW : 48|8@1+ (1,0) [0|255] "kW" Vector__XXX
+	SG_ DC_Charging_Power_kW : 48|8@1+ (1,0) [0|255] "kW" Vector__XXX
 
-CM_ BO_ 782 "Charging_Power (0x30E): byte 6 = charging power in kW.";
+CM_ BO_ 782 "DC_Charging_Power (0x30E): byte 6 = charging power in kW.";
 
 BO_ 795 Climate_Status: 8 Vector__XXX
 	SG_ Climate_Fan_Speed           : 24|4@1+ (1,0) [0|15] "" Vector__XXX

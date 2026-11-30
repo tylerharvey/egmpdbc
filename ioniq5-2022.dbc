@@ -482,9 +482,12 @@ VAL_ 57 Power_State_Aux_Raw 5 "Door_Wake_Burst_05" 7 "Door_Wake_Burst_07" 9 "Pow
 
 BO_ 782 Charging_Power: 8 Vector__XXX
 	SG_ AC_Charging_Current_Limit : 16|8@1+ (1,0) [0|255] "A" Vector__XXX
+	SG_ DC_Charging_Power : 48|8@1+ (1,0) [0|255] "kW" Vector__XXX
 CM_ BO_ 782 "a.k.a. VCMS VCMS_02_100ms_4 in gen5w_hu_rx.dbc";
 
 CM_ BO_ 782 "Byte 2 is likely an AC current limit in amps (SG_ AC_Charging_Current_Limit is a speculative name). It reads 0x30 (48 A) in BOTH tylerharvey/Ioniq5_CAN/CAN_logs/WiCAN_MITM/M-CAN_MITM_charging_9p6kW.csv and M-CAN_MITM_charging_1p4kW_AC120V.csv -- two sessions whose real charge power differs by 6.9x - and 0x28 (40 A) in the ~9.5 kW captures. Values seen: 0x18 / 0x20 / 0x28 / 0x30 = 24 / 32 / 40 / 48 A, i.e. standard EVSE circuit ratings at 1 A per count.";
+
+CM_ SG_ 782 DC_Charging_Power "byte 6. 1kW per bit/count.";
 
 BO_ 1053 Climate_Driver_Only_Control: 8 Vector__XXX
 	SG_ Driver_Only_Request : 32|8@1+ (1,0) [0|255] "" Vector__XXX
