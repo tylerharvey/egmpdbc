@@ -564,11 +564,13 @@ BO_ 505 Charge_Limit_Status_1F9: 8 Vector__XXX
 CM_ BO_ 505 "a.k.a. BMS BMS_08_100ms_4 in gen5w_hu_rx.dbc";
 
 CM_ "FrameID: 0x25D";
-CM_ BO_ 605 "Car-side DC charge-limit status echo (~200 ms periodic). Byte 1 (D2) = DC charge limit %, factor 0.5 (0xA0=80%, 0xB4=90%). Mirrors 0x4C5 byte 5 (D6, DC) when accepted (reply run); it does not carry the AC limit and is untouched by the no-reply run's AC 80%/100% injections.";
+CM_ BO_ 605 "Car-side DC charge-limit status echo (~200 ms periodic). Byte 1 (D2) = DC charge limit %, factor 0.5 (0xA0=80%, 0xB4=90%). Mirrors 0x4C5 byte 5 (D6, DC) when accepted (reply run); it does not carry the AC limit and is untouched by the no-reply run's AC 80%/100% injections. Byte 2 (D3) = battery heater power, see Battery_Heater_Power.";
 CM_ SG_ 605 DC_Charge_Limit "byte 1 (D2)";
+CM_ SG_ 605 Battery_Heater_Power "byte 2 (D3): battery heater power, 0.1 kW/count. 0x00 in every non-preconditioning capture, and 0x32-0x35 (5.0-5.3 kW) for as long as 0x2AD byte 1 (Battery_Precond_State) reads 0x15; 0x00 while it reads 0x01/0x02/0x05.";
 CM_ SG_ 605 Conditioning_Mode_State "byte 5 (D6): latched battery conditioning mode, 0x80 = enabled / 0x40 = disabled. Flips within one frame period of a 0x0C7 D4=F0 (enable) or D4=E8 (disable) burst on bus 1; 7/7 commands in the 2026-09-07 MITM captures.";
 BO_ 605 Charge_Limit_DC_Status_25D: 8 Vector__XXX
  SG_ DC_Charge_Limit : 8|8@1+ (0.5,0) [0|100] "%" Vector__XXX
+ SG_ Battery_Heater_Power : 16|8@1+ (0.1,0) [0|25.5] "kW" Vector__XXX
  SG_ Conditioning_Mode_State : 40|8@1+ (1,0) [0|255] "" Vector__XXX
 CM_ BO_ 605 "a.k.a. BMS BMS_04_100ms_3 in gen5w_hu_rx.dbc";
 
