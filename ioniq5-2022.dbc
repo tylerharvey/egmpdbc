@@ -546,7 +546,7 @@ CM_ SG_ 1186 Seat_Level_Passenger "byte 4 low nibble (mask 0x0F): same codes as 
 VAL_ 1186 Seat_Level_Driver 2 "Off" 6 "Low" 7 "Medium" 8 "High" 15 "Idle" ;
 VAL_ 1186 Seat_Level_Passenger 2 "Off" 6 "Low" 7 "Medium" 8 "High" 15 "Idle" ;
 
-CM_ "FrameID: 0x4C5 (Charge_Limit_Control). AC limit in byte 4 (D5), DC limit in byte 5 (D6); raw code = 2x percent (0x64=50, 0x8C=70, 0xA0=80, 0xB4=90, 0xC8=100), 0xFF = off. Same frame/signals as ev6-2024.dbc. MITM-injected on the M-CAN by wicant-i-precondition car_settings.c. The frames below (0x1F9/0x25D/0x329/0x333/0x334) are car-side charge-limit status echoes (~200 ms periodic): their bytes track the injected AC/DC values in the reply run (M-CAN_MITM_send_AC_DC_settings_80-90-80-90_AC_then_same_DC.csv) and stay put in the no-reply run (M-CAN_MITM_send_AC_DC_settings_no_reply.csv), so they are usable as an apply-acknowledgement.";
+CM_ "FrameID: 0x4C5 (Charge_Limit_Control). AC limit in byte 4 (D5), DC limit in byte 5 (D6); raw code = 2x percent (0x64=50, 0x8C=70, 0xA0=80, 0xB4=90, 0xC8=100), 0xFF = off. Same frame/signals as ev6-2024.dbc; the head unit sends: FF FF 3F FF <ac> <dc> FF FF three times at ~40 ms, then FF FF FF FF FF FF FF FF three times as a release. The car-side echoes below (0x1F9/0x25D/0x329/0x333/0x334) flip within ~50 ms of the burst. On a sleeping car (for remote access control), it's more complicated. M-CAN only doesn't work, and I-CAN is needed to wake the car.";
 CM_ BO_ 1221 "Charge_Limit_Control (0x4C5): byte 4 = AC charge limit %, byte 5 = DC charge limit %, factor 0.5. See also ev6-2024.dbc.";
 CM_ SG_ 1221 AC_Charge_Limit "byte 4 (D5)";
 CM_ SG_ 1221 DC_Charge_Limit "byte 5 (D6)";
@@ -1563,7 +1563,7 @@ BO_ 923 TMU_01_200ms: 8 TMU
  SG_ Command_Class : 40|8@1+ (1,0) [0|255] "" TMU
  SG_ Session_Phase : 48|8@1+ (1,0) [0|255] "" TMU
 
-CM_ BO_ 923 "TMU_01_200ms (0x39B) - the telematics side of a remote climate / lock / charge session. Seen on I-CAN only, never on M-CAN. Idle traffic is 00 00 00 00 00 03 10 00; a live session is 50 <setpoint> 00 <counter> 00 03 10 00 at 5 Hz, and the 00 03 10 00 tail clears to zeros ~8.3 s in. Byte 1 (D2) is the climate setpoint (0x06=17.0, 0x10=22.0, 0x11=22.5, 0x12=23.0 C) and it LEADS the matching code in 0x2AC byte 4 (~0.5 s) and 0x380 bytes 3-6 (~1.7 s) in all four 2026-11-03 captures, so the HVAC reports what this frame announces.";
+CM_ BO_ 923 "TMU_01_200ms (0x39B) - the telematics side of a remote climate / lock / charge session. Seen on I-CAN only, never on M-CAN. Idle traffic is 00 00 00 00 00 03 10 00; a live session is 50 <climate temp setpoint> 00 <counter> 00 03 10 00 at 5 Hz, and the 00 03 10 00 tail clears to zeros ~8.3 s in. Byte 1 (D2) is the climate setpoint (0x06=17.0, 0x10=22.0, 0x11=22.5, 0x12=23.0 C) and it precedes the matching code in 0x2AC byte 4 (~0.5 s) and 0x380 bytes 3-6 (~1.7 s), so the HVAC reports what this frame controls. A charge-limit session is the same tail with Command_Class 0x02; the class-2 run began ~4.4 s before the head unit's M-CAN 0x4C5 burst and ran until the next class-1 session open.";
 CM_ SG_ 923 Setpoint_Raw "byte 1 (D2): raw setpoint, 0x06=17.0 C, 0x10=22.0 C, 0x16=25.0 C. 0x00 = no setpoint announced (idle).";
 CM_ SG_ 923 Session_Counter "byte 3 (D4): seen stepping +0x04 and wrapping at 0x40 (16 values over 3 s at 5 Hz); one 0x01 was seen at a session start, so the step rule is not fully understood.";
 CM_ SG_ 923 Command_Class "byte 5 (D6): 0x01 lock/unlock, 0x02 charge limit, 0x03 climate. Not settled: a cloud climate start used 0x01.";
