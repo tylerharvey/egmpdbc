@@ -154,6 +154,9 @@ CM_ BO_ 896 "a.k.a. DATC DATC_03_200ms in gen5w_hu_rx.dbc";
 CM_ "FrameID: 0x3AA";
 BO_ 938 Charge_Port_Door: 8 Vector__XXX
  SG_ Port_Open : 33|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ Port_Closed : 34|1@1+ (1,0) [0|1] "" Vector__XXX
+CM_ BO_ 938 "CHARGE PORT / PLUG. Byte 4 = 0x50 base plus two mutually exclusive bits: 0x52 = 0x50 | bit 1 (Port_Open) and 0x54 = 0x50 | bit 2 (Port_Closed). 5 Hz; byte 2 varies per capture (0x00/0x10/0x20/0xB0/0xD0) and is not plug-related.";
+VAL_ 938 Port_Open 1 "Cable_Connected" 0 "No_Cable" ;
 
 CM_ "FrameID: 0x414";
 BO_ 1044 Trunk_Status: 8 Vector__XXX
@@ -392,10 +395,11 @@ BO_ 56 Power_Status: 8 Vector__XXX
 	SG_ Power_Status_Detail : 8|8@1+ (1,0) [0|255] "" Vector__XXX
 CM_ BO_ 56 "a.k.a. VCU VCU_01_10ms_3 in gen5w_hu_rx.dbc";
 
-CM_ BO_ 56 "POWER_STATUS (0x038) power/READY frame. LS nibble of byte 0: 0x00 = asleep, 0x01 = awake but off, 0x02 = ON (not ready), 0x04 = READY, 0x06 = plugged in or remotely woken up.";
+CM_ BO_ 56 "POWER_STATUS (0x038) power/READY frame. LS nibble of byte 0: 0x00 = asleep, 0x01 = awake but off, 0x02 = ON (not ready; this is also the state used for off but LDC charging the 12V), 0x04 = READY, 0x06 = plugged in or remotely woken up.";
 CM_ BO_ 56 "CHARGING STATUS based on logs in tylerharvey/Ioniq5_CAN/CAN_logs/WiCAN_MITM: charging = 06 8D 00 00 60|20 39 82 D4 (51 frames in M-CAN_MITM_charging_9p6kW.csv); plugged but idle = 01 00 00 00 60 39 02 00 (72 frames in M-CAN_MITM_plugged_in_not_charging.csv).";
 CM_ BO_ 56 "Byte 1 = 0x8D for active 240V charging sessions, it seems. In M-CAN_MITM_plugged_in_car-off_charging.csv the cable stayed plugged for all 43.8 s, yet byte 1 flips 0x8D -> 0x00 at t = 10.24 s and back to 0x8D at t = 16.48 s, with byte 0 flipping 0x06 -> 0x01 in step.";
 CM_ BO_ 56 "0xAB is unclear and appears in 120V charging sessions and remote wakes. More work needed.";
+CM_ BO_ 56 "Byte 0 0x02 is ON (not READY), not a charge state. The LDC still runs and charges the 12 V in this state while the car is on but not READY (ignition on or a remote-climate session): in M-CAN_MITM_climate_start_nothing_62F_1.csv 0x038 holds 02 01 for the whole 18.8 s session while 0x257 byte 1 ramps 0x68 -> 0x91 (10.4 -> 14.5 V at 0.1 V/count; the 00 91 ... 00 91 payloads the BO_ 599 note calls the charging signature). 0x02 alone does not prove the LDC is charging - the rail sits at battery voltage (0x79-0x7C, 12.1-12.4 V) for the first seconds of ON before the ramp. The LDC also runs in READY (0x04, rail 0x8A-0x8E) and plugged charging (0x06, 0x91-0x93). No capture yet of the car-off ABS+ LDC top-up, so that state's code is unknown.";
 CM_ SG_ 56 Power_Status_Ready "LS nibble of byte 0 (mask 0x0F)";
 CM_ SG_ 56 Power_Status_Detail "byte 1 (D2): 0x8D = (240V?) charging session active; 0xAB = VCU boot/wake transient OR a 120 V Level 1 charging session; 0x00 = plugged-but-idle or unplugged.";
 
@@ -475,10 +479,10 @@ BO_ 57 Power_State_Aux: 8 Vector__XXX
 	SG_ Power_State_Aux_Raw : 0|8@1+ (1,0) [0|255] "" Vector__XXX
 CM_ BO_ 57 "a.k.a. VCU VCU_01_10ms_4 in gen5w_hu_rx.dbc";
 
-CM_ BO_ 57 "Power_State_Aux (0x039): byte 0 value 0x09 = power-up transition (fires 4x when going up). 0x05/0x07 = possible door wake bursts. Runs at 20Hz when car is awake.";
+CM_ BO_ 57 "Power_State_Aux (0x039): 20 Hz while the car is awake. The low nibble tracks the low nibble of 0x036 byte 4 (the drive-mode nibble): 0x00 parked in P, 0x05 in gear, 0x07 also seen, 0x06 rarer in current logs as of Dec 2026.";
 CM_ SG_ 57 Power_State_Aux_Raw "byte 0 raw";
 
-VAL_ 57 Power_State_Aux_Raw 5 "Door_Wake_Burst_05" 7 "Door_Wake_Burst_07" 9 "Powering_Up" ;
+VAL_ 57 Power_State_Aux_Raw 0 "Parked_P" 5 "In_Gear" 6 "In_Gear_Alt_06" 7 "In_Gear_Alt_07" 9 "In_Session_09" ;
 
 BO_ 782 Charging_Power: 8 Vector__XXX
 	SG_ AC_Charging_Current_Limit : 16|8@1+ (1,0) [0|255] "A" Vector__XXX
@@ -622,14 +626,18 @@ CM_ BO_ 54 "CHARGING PREDICATE, the only charging tell in this frame: byte 3 == 
 CM_ SG_ 54 Power_Mode "byte 3: 0x01 = awake/off state, charging or not; 0x51 = READY";
 CM_ SG_ 54 Off_Not_Charging "byte 4: 0x10 = off and not charging; 0x00 = charging or READY";
 CM_ SG_ 54 HV_State "byte 6: bit 0 set = HV live (charging or READY); bit 2 set = READY";
+CM_ BO_ 54 "GEAR vs PARK (added 2026-12-09): byte 4 is not only Off_Not_Charging. When in gear, byte 4 = 0x05 | 0x06 | 0x07. So the low nibble of byte 4 is a drive-mode value and bit 4 (0x10) is the off-and-not-charging flag.";
+CM_ BO_ 54 "Byte 5 is 0x00 in most in-gear frames and only moves during creep/acceleration (0x00..0x45), so neither byte 5 nor byte 7 tests for gear. Treat 'in gear' as byte 4 low nibble in {0x05,0x06,0x07} with byte 3 = 0x51.";
 
 VAL_ 54 Power_Mode 1 "Awake_Off_Or_Charging" 81 "READY" ;
-VAL_ 54 Off_Not_Charging 0 "Charging_Or_Ready" 16 "Off_Not_Charging" ;
+VAL_ 54 Off_Not_Charging 0 "Charging_Or_Ready" 5 "In_Gear" 6 "In_Gear_06" 7 "In_Gear_07" 16 "Off_Not_Charging" ;
 VAL_ 54 HV_State 32 "HV_Idle" 33 "HV_Live_Charging" 37 "HV_Live_READY" ;
 BO_ 55 VCU_01_10ms_2: 8 VCU
  SG_ DATA : 0|64@1+ (1,0) [0|0] "" VCU
 
-CM_ BO_ 55 "VCU VCU_01_10ms_2";
+CM_ BO_ 55 "VCU VCU_01_10ms_2 (0x037). No signal definitions: the frames carry bytes 3-8 = 0x10 0x00 0x40 0x00 0x00 whenever the car is not moving, whatever the state (asleep excepted), so only bytes 0-2 and the creep-drive bytes change.";
+CM_ BO_ 55 "Bytes 1-2 were tested as a 16-bit Moving_Time/counter; that doesn't fit. Across the driving logs byte 2 takes 0x00/0x01/0x02/0x03/0xFD/0xFE/0xFF, so likely a small signed value rather than the high byte of a counter; parked, both bytes read 0x00.";
+CM_ BO_ 55 "Byte 0 is the only byte that moves while parked; bytes 4-7 are 0x00 0x40 0x00 0x00 parked and move only during creep/acceleration (byte 5 in {0x40,0x41,0x7F}, byte 7 in {0x00,0x01,0x3E,0x3F}).";
 BO_ 75 YRS_01_10ms_1: 8 YRS
  SG_ DATA : 0|64@1+ (1,0) [0|0] "" YRS
 
