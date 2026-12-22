@@ -58,6 +58,7 @@ CM_ "FrameID: 0x2AD";
 BO_ 685 BMS_Precond_Status: 8 Vector__XXX
  SG_ Battery_Precond_State : 8|8@1+ (1,0) [0|255] "" Vector__XXX
 CM_ BO_ 685 "a.k.a. VCU VCU_04_100ms_3 in gen5w_hu_rx.dbc";
+CM_ BO_ 685 "0x2AD: a remote-climate start sets byte0 0x04 + byte1 0x01 (04 01 00 40); the in-car buttons leave byte0 0x00 and set byte1 0x01 (00 01 00 40).";
 
 CM_ "FrameID: 0x418";
 BO_ 1048 Steering_Wheel_Heating: 8 Vector__XXX
@@ -458,6 +459,7 @@ BO_ 1618 AVN_Buttons_652: 8 Vector__XXX
 	SG_ AVN_Mode_Switch : 28|4@1+ (1,0) [0|0] "" Vector__XXX
 	SG_ AVN_Tuner_Up_Down : 24|4@1+ (1,0) [0|0] "" Vector__XXX
 
+CM_ BO_ 1618 "NOT used by the climate bar: on the AVN keyboard the climate buttons emit 0x465 only, and the touchscreen climate controls use 0x49F/0x4A2. 0x652 covers the audio/telephony keys.";
 CM_ BO_ 1618 "AVN (head unit) button events (0x652). Per-byte nibble encoding: D1(byte0) MS=MAP/NAV LS=MEDIA; D2(byte1) MS=SEEK LS=STAR; D3(byte2) MS=CALL/HOME; D4(byte3) MS=MODE LS=TUNER UP/DOWN. Brute-force source: 0x652 button list. NOTE: Seek/Call/Home/Mode signals are EV6-specific per fluxer notes; presence on Ioniq 5 unconfirmed.";
 CM_ SG_ 1618 AVN_Media "byte 0 LS nibble (mask 0x0F). 1=Media, 4=Radio (start radio, unconfirmed per fluxer notes)";
 CM_ SG_ 1618 AVN_Map_Nav "byte 0 MS nibble (mask 0xF0). 1=Nav, 4=Map";
@@ -504,7 +506,7 @@ VAL_ 1053 Driver_Only_Request 12 "Driver_Only_Off" 13 "Driver_Only_On" 15 "Appli
 BO_ 1183 Climate_Temp_Control: 8 Vector__XXX
 	SG_ Temp_Control : 0|8@1+ (1,0) [0|255] "" Vector__XXX
 
-CM_ BO_ 1183 "Climate_Temp_Control (0x49F): byte 0 (D1). 0x70->0xF0 = Driver Temp Up, 0xB0->0xF0 = Driver Down, 0xD0->0xF0 = Passenger Up, 0xE0->0xF0 = Passenger Down. 0xF0 = released/idle. Also contains AC toggle and auto toggle (unspecified bits). Head-unit-generated.";
+CM_ BO_ 1183 "Climate_Temp_Control (0x49F): byte 0 (D1). 0x70->0xF0 = Driver Temp Up, 0xB0->0xF0 = Driver Down, 0xD0->0xF0 = Passenger Up, 0xE0->0xF0 = Passenger Down. 0xF0 = released/idle. Also contains AC toggle and auto toggle (unspecified bits). Head-unit-generated. 2026-12-19 edit: driver temp-down is byte0 0xBF x3 then 0xFF x3 (the apply nibble is the low nibble; the DBC high-nibble values stand); climate OFF is 0xFF 0x0F ... x3 then 0xFF ... x3. The physical AVN keyboard temp buttons emit no 0x49F at all (0x465 only).";
 CM_ SG_ 1183 Temp_Control "byte 0 (D1): high nibble encodes direction, F0=idle";
 
 VAL_ 1183 Temp_Control 112 "Driver_Temp_Up" 176 "Driver_Temp_Down" 208 "Passenger_Temp_Up" 224 "Passenger_Temp_Down" 240 "Idle" ;
@@ -535,6 +537,7 @@ BO_ 1186 Seat_Heat_Vent_Control: 8 Vector__XXX
 	SG_ State_Byte : 48|8@1+ (1,0) [0|255] "" Vector__XXX
 
 CM_ BO_ 1186 "Seat_Heat_Vent_Control (0x4A2): D5 (byte 4). High nibble = driver, low nibble = passenger. F = idle/no-change. Ioniq5 values: 8=High, 7=Medium, 6=Low, 2=Off.";
+CM_ BO_ 1186 "0x4A2 touchscreen seat-warmer measurement, 2026-12-19: byte 4 = 0x8F / 0x7F / 0x6F / 0x2F = driver warmer high/med/low/off (0xFF filler frames between), passenger = 0xF7 / 0xF6 / 0xF2, in the same 3-frame bursts, D3 = 0x03 (local form). The physical AVN keyboard seat-warmer buttons emit no 0x4A2.";
 CM_ BO_ 1186 "Seat_Heat_Vent_Control (0x4A2) is really the head unit's generic remote-comfort command. Bytes 0/1 (D1/D2) are always 00 00. Byte 2 (D3) = command mask; byte 3 (D4) = command byte, bit 7 = request->apply commit; byte 4 (D5) = seat levels (high nibble driver, low nibble passenger: 2=Off, 6=Low, 7=Medium, 8=High, F=idle/no-change), which is why the apply phase's FF FF reads as Idle; byte 5 (D6) = 0xFF only in the apply phase; byte 6 (D7) = function/state byte. Every phase is 3 frames at ~25 Hz and the second phase 120 ms later repeats the mask with byte 2 = 0xFF ('apply'). Capture notes number the bytes D0..D7 (0-based).";
 CM_ SG_ 1186 Command_Mask "byte 2 (D3): 0x0F = climate start, 0x7F = climate + rear/side defrost, 0xDF = climate + seat warmers, 0xF3 = lock/unlock or session-open, 0xFF = apply/refresh";
 CM_ SG_ 1186 Command_Byte "byte 3 (D4): bit 7 set in the apply phase (0x43->0xC3). 0x03 in local presses, 0x43/0xC3 in every 2026-11-04 cloud capture; bit 6 is unexplained.";
@@ -549,6 +552,18 @@ CM_ SG_ 1186 Seat_Level_Passenger "byte 4 low nibble (mask 0x0F): same codes as 
 
 VAL_ 1186 Seat_Level_Driver 2 "Off" 6 "Low" 7 "Medium" 8 "High" 15 "Idle" ;
 VAL_ 1186 Seat_Level_Passenger 2 "Off" 6 "Low" 7 "Medium" 8 "High" 15 "Idle" ;
+
+CM_ "FrameID: 0x465";
+BO_ 1125 Climate_Button_Status: 8 Vector__XXX
+ SG_ Climate_Button : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ Button_Counter : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ Button_Code_0_1 : 0|16@1+ (1,0) [0|65535] "" Vector__XXX
+
+CM_ BO_ 1125 "Climate_Button_Status (0x465), AVN-keyboard climate-bar button events. Measured 2026-12-19 on the Ioniq 5: emitted only for the physical keyboard's climate buttons (auto, temp up/down, fan up, front defrost, rear defrost) - never by the touchscreen. Each press is a burst of 3 frames at ~40 ms with byte 6 = 0x04, then 3 frames with byte 6 = 0x0C (release) and byte 2 incremented by 1; bytes 0-1 change per event. The frame only announces the button press; the climate change itself rides the DATC state frames (0x380, 0x146-0x149). The touchscreen climate controls emit 0x49F / 0x4A2 instead. Recirculate produced no 0x465.";
+CM_ SG_ 1125 Climate_Button "byte 6: 0x04 = press, 0x0C = release";
+CM_ SG_ 1125 Button_Counter "byte 2: increments by 1 per event (press and release get consecutive counts)";
+CM_ SG_ 1125 Button_Code_0_1 "bytes 0-1: change with every event (checksum / rolling value, not decoded)";
+VAL_ 1125 Climate_Button 4 "Press" 12 "Release" ;
 
 CM_ "FrameID: 0x4C5 (Charge_Limit_Control). AC limit in byte 4 (D5), DC limit in byte 5 (D6); raw code = 2x percent (0x64=50, 0x8C=70, 0xA0=80, 0xB4=90, 0xC8=100), 0xFF = off. Same frame/signals as ev6-2024.dbc; the head unit sends: FF FF 3F FF <ac> <dc> FF FF three times at ~40 ms, then FF FF FF FF FF FF FF FF three times as a release. The car-side echoes below (0x1F9/0x25D/0x329/0x333/0x334) flip within ~50 ms of the burst. On a sleeping car (for remote access control), it's more complicated. M-CAN only doesn't work, and I-CAN is needed to wake the car.";
 CM_ BO_ 1221 "Charge_Limit_Control (0x4C5): byte 4 = AC charge limit %, byte 5 = DC charge limit %, factor 0.5. See also ev6-2024.dbc.";
@@ -865,19 +880,19 @@ CM_ BO_ 320 "FR FR_RDR_01_10ms";
 BO_ 326 DATC_01_20ms_1: 8 DATC
  SG_ DATA : 0|64@1+ (1,0) [0|0] "" DATC
 
-CM_ BO_ 326 "DATC DATC_01_20ms_1";
+CM_ BO_ 326 "DATC DATC_01_20ms_1. In-car climate on (2026-12-19) byte5 0x05 vs 0x01 off; bytes 0-2 are counter/CRC.";
 BO_ 327 DATC_01_20ms_2: 8 DATC
  SG_ DATA : 0|64@1+ (1,0) [0|0] "" DATC
 
-CM_ BO_ 327 "DATC DATC_01_20ms_2";
+CM_ BO_ 327 "DATC DATC_01_20ms_2. In-car climate on (2026-12-19): byte4 0x80 (on) vs 0x40 (off); bytes 0-2 counter/CRC, bytes 5-6 ramp with fan level.";
 BO_ 328 DATC_01_20ms_3: 8 DATC
  SG_ DATA : 0|64@1+ (1,0) [0|0] "" DATC
 
-CM_ BO_ 328 "DATC DATC_01_20ms_3";
+CM_ BO_ 328 "DATC DATC_01_20ms_3. In-car climate on (2026-12-19): byte2 0x53 (on) vs 0x00 (off).";
 BO_ 329 DATC_01_20ms_4: 8 DATC
  SG_ DATA : 0|64@1+ (1,0) [0|0] "" DATC
 
-CM_ BO_ 329 "DATC DATC_01_20ms_4";
+CM_ BO_ 329 "DATC DATC_01_20ms_4. In-car climate on (2026-12-19): byte2 0x53 and byte3 0x0C (off: 0x00 / 0x00).";
 BO_ 337 BMS_10_100ms_1: 8 BMS
  SG_ DATA : 0|64@1+ (1,0) [0|0] "" BMS
 
