@@ -42,8 +42,11 @@ BO_ 1041 Door_Seatbelt_Status: 8 Vector__XXX
  SG_ Driver_Door_Indicator      : 24|8@1+ (1,0) [0|255] "" Vector__XXX
  SG_ Passenger_Seatbelt_Status  : 32|8@1+ (1,0) [0|255] "" Vector__XXX
  SG_ Driver_Seatbelt_Status     : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ Doors_Unlocked             : 22|1@1+ (1,0) [0|1] "" Vector__XXX
 CM_ BO_ 1041 "a.k.a. ICU ICU_02_200ms in gen5w_hu_rx.dbc";
 CM_ SG_ 1041 Driver_Door_Indicator "byte 3. Raw values are 0x51 = 81 (open), 0x50 = 80 (closed) and 0x00 = locked. The VAL_ keys used to be written as the decimal forms of those hex bytes (51/50), which never occur in a capture; they are now the correct integers 81/80. Bit 24 alone is the open flag (see the bit-level Body_Status in ev6-2024.dbc). The two seatbelt signals below are 8-bit wide and therefore also pick up neighbouring bits of bytes 4/5 (0x04 and 0x14 appear), so treat a set bit 36 / 42 as the seatbelt rather than the whole byte.";
+CM_ BO_ 1041 "Byte 2 bit 6 (mask 0x40) is the lock state: 0x10 = locked and 0x50 = unlocked. In tylerharvey/Ioniq5_CAN/CAN_logs/WiCAN_MITM/Dual_M-CAN_MITM_I-CAN_remote_lock.csv 0x411 reads 13 11 10 00 10 04 44 04 and in tylerharvey/Ioniq5_CAN/CAN_logs/WiCAN_MITM/Dual_M-CAN_MITM_I-CAN_remote_unlock.csv it reads E4 21 50 50 10 04 44 04. ev6-2024.dbc names the same bit Doors_Unlocked.";
+VAL_ 1041 Doors_Unlocked 0 "Locked" 1 "Unlocked" ;
 
 CM_ "FrameID: 412";
 BO_ 1042 Brake_Pedal_Status: 8 Vector__XXX
@@ -59,12 +62,13 @@ BO_ 685 BMS_Precond_Status: 8 Vector__XXX
  SG_ Battery_Precond_State : 8|8@1+ (1,0) [0|255] "" Vector__XXX
 CM_ BO_ 685 "a.k.a. VCU VCU_04_100ms_3 in gen5w_hu_rx.dbc";
 CM_ BO_ 685 "0x2AD: a remote-climate start sets byte0 0x04 + byte1 0x01 (04 01 00 40); the in-car buttons leave byte0 0x00 and set byte1 0x01 (00 01 00 40).";
+CM_ BO_ 685 "Byte 3 is a sub-state: 0x40, 0x41 and 0x51 appear while the climate runs, so the on/off test is byte 0 and byte 1. At a 12 V rail of 12.0-12.1 V a remote-climate request was accepted and the replay completed while the car stayed in Off_Awake with 0x2AD 00 02 00 40; the same sequence at 12.7-14.0 V started the climate.";
 
 CM_ "FrameID: 0x418";
 BO_ 1048 Steering_Wheel_Heating: 8 Vector__XXX
  SG_ Steering_Wheel_Heating_State : 24|1@1+ (1,0) [0|1] "" Vector__XXX
 CM_ BO_ 1048 "a.k.a. ICU ICU_08_200ms in gen5w_hu_rx.dbc";
-CM_ SG_ 1048 Steering_Wheel_Heating_State "byte 3 bit 0. Previously modelled at 16|8 (byte 2), which is 0x00 in 100% of every capture on every car (Ioniq 5 5731, Ioniq 6 1916, GV60 1063 frames), so it could only ever read Off. Byte 3 bit 0 is the only bit that tracks the steering-wheel warmer: 0x01 in M-CAN_steering_wheel_warmer_only.csv (10/20 frames), M-CAN_panda_nothing_on_climate_start_both_warmers.csv (60/202) and M-CAN_panda_nothing_on_remote_lock.csv (16/100), and 0x00 in every other capture - including the dedicated left/right seat warmer, climate-on, climate-on-defrost and rear-defrost files, so it is not a generic warmer flag. Byte 5 bit 6 (0x0C -> 0x4C, i.e. bit 45) is the generic one: it turns on with ANY warmer and is a separate candidate signal. The steering-wheel captures are only a few seconds long, so whether byte 3 bit 0 is a latched state or the press event itself is not settled.";
+CM_ SG_ 1048 Steering_Wheel_Heating_State "byte 3 bit 0. Previously modelled at 16|8 (byte 2), which is 0x00 in 100% of every capture on every car (Ioniq 5 5731, Ioniq 6 1916, GV60 1063 frames), so it could only ever read Off. Byte 3 bit 0 is the only bit that tracks the steering-wheel warmer: 0x01 in M-CAN_steering_wheel_warmer_only.csv (10/20 frames), M-CAN_panda_nothing_on_climate_start_both_warmers.csv (60/202) and M-CAN_panda_nothing_on_remote_lock.csv (16/100), and 0x00 in every other capture - including the dedicated left/right seat warmer, climate-on, climate-on-defrost and rear-defrost files, so it is not a generic warmer flag. Byte 5 bit 6 (0x0C -> 0x4C, i.e. bit 45) is the generic one: it turns on with ANY warmer and is a separate candidate signal. A 0x4A2 00 00 DF C3 00 00 F0 00 x3 replay on M-CAN set byte 3 bit 0 and it stayed set, so this is the latched state.";
 CM_ SG_ 1048 Steering_Wheel_Heating_State "DIFFERENCE ON CCU CARS. This bit-0 encoding is only demonstrated on the Ioniq 5 (NE, ICU CAN hub), and likely works for the EV6 as well. The CCU-hub cars do NOT show it: every Ioniq 6 (1916 frames) and GV60 (1063 frames) sample has byte 3 = 0x40, i.e. bit 6 SET and bit 0 CLEAR, so bit 0 would decode a permanent Off there and the state - if it is reported at all - is carried elsewhere in the byte. Do not apply this signal to a CCU-hub capture (load ioniq6-2024.dbc / gv60-2024.dbc for those).";
 
 CM_ "FrameID: 0x438";
@@ -384,6 +388,7 @@ CM_ BO_ 996 "0x3E4. The VIN embedding here appears to be region-specific and doe
 VAL_ 996 VIN_Frame 42 "VIN_chars_01_07" 74 "VIN_chars_08_14" 106 "VIN_chars_15_17";
 
 CM_ BO_ 199 "Low level BMU control (0x0C7). Every command is 3 frames at 25 Hz followed by a 3-frame commit. Utility mode: D3=80 E0 07 then D3=00 E0 07. Conditioning mode enable: D4=F0 07 then D4=E0 07; disable: D4=E8 07 then D4=E0 07 (conditioning_mode_check.md, utility_mode.md). Preconditioning start: D4=40 03 then D4=E0 07; stop: D4=00 00 then D4=E0 07. A D4=10 00 pair also enabled conditioning mode in the 2026-09-07 MITM capture but is undocumented.";
+CM_ BO_ 199 "In a remote-climate start the 0x0C7 pair is optional: two working head-unit presses sent no 0x0C7 at all, and another sent one 00 00 00 01 00 00 00 00 at the 0x4A2 FF apply burst with 00 00 00 00 00 00 00 00 zeros ~0.1 s later. Sending 0x0C7 00 00 00 01 alone changes nothing (0x2AD stays idle).";
 CM_ SG_ 199 Utility_Mode "byte 2 (D3): 0x80 = utility-mode request (paired with D4=E0 D5=07); 0x00 = commit phase / not utility mode";
 CM_ SG_ 199 Battery_Preconditioning_0 "byte 3 (D4) opcode: 0x00 stop phase 1, 0x10 undocumented conditioning-mode enable, 0x40 preconditioning start, 0xE0 command trailer, 0xE8 conditioning-mode disable, 0xF0 conditioning-mode enable";
 CM_ SG_ 199 Battery_Preconditioning_1 "byte 4 (D5) operand: 0x00 with D4=00/10, 0x03 preconditioning start, 0x07 utility mode / conditioning enable / disable and the 0xE0 command trailer";
@@ -509,6 +514,7 @@ BO_ 1183 Climate_Temp_Control: 8 Vector__XXX
 	SG_ Temp_Control : 0|8@1+ (1,0) [0|255] "" Vector__XXX
 
 CM_ BO_ 1183 "Climate_Temp_Control (0x49F): byte 0 (D1). 0x70->0xF0 = Driver Temp Up, 0xB0->0xF0 = Driver Down, 0xD0->0xF0 = Passenger Up, 0xE0->0xF0 = Passenger Down. 0xF0 = released/idle. Also contains AC toggle and auto toggle (unspecified bits). Head-unit-generated. 2026-12-19 edit: driver temp-down is byte0 0xBF x3 then 0xFF x3 (the apply nibble is the low nibble; the DBC high-nibble values stand); climate OFF is 0xFF 0x0F ... x3 then 0xFF ... x3. The physical AVN keyboard temp buttons emit no 0x49F at all (0x465 only).";
+CM_ BO_ 1183 "The FF 0F FF FF FF FF FF FF x3 then FF FF FF FF FF FF FF FF x3 sequence stops an in-car climate (0x2AD 00 01 00 40) and leaves a remote-started climate (0x2AD 04 01 00 40) running, with no I-CAN traffic. The remote stop is the 0x39B telegram on I-CAN.";
 CM_ SG_ 1183 Temp_Control "byte 0 (D1): high nibble encodes direction, F0=idle";
 
 VAL_ 1183 Temp_Control 112 "Driver_Temp_Up" 176 "Driver_Temp_Down" 208 "Passenger_Temp_Up" 224 "Passenger_Temp_Down" 240 "Idle" ;
@@ -526,6 +532,7 @@ BO_ 1265 Remote_Session_Status: 8 Vector__XXX
  SG_ Remote_Session : 8|8@1+ (1,0) [0|255] "" Vector__XXX
 
 CM_ BO_ 1265 "Remote_Session_Status (0x4F1): 1 Hz head-unit frame, bytes 2-7 constant 00 in every capture. Byte 1 = 0xF0 when the head unit is in its long-idle state, 0xC0 when awake and idle, 0xD0 while a remote action is in flight. The C0->D0 edge is a 3-frame burst at 40 ms, then holds at 1 Hz for 7-12 s, then closes with a 3-frame C0 burst; every 0x4A2 burst re-opens or extends the window. A cloud start from a sleeping car is F0 -> C0 (3.0 s) -> D0, and only the D0 edge carries the 0x4A2 session-open burst, so D0 is a window, not a latch. Not modelled by any other DBC.";
+CM_ BO_ 1265 "Waking a sleeping car without the key: five 8-byte 0x4F1 00 C0 00 00 00 00 00 00 frames at 1 Hz on car-side M-CAN woke the car in 3 of 3 trials, to Off_Awake (0x038 byte 0 = 0x01) at 12.2-12.7 V, with the first frames about 1 s after the fifth frame. Three control trials stayed asleep for 90 s. Two-byte 0x4F1 00 C0 frames, a single frame, the 3-frame 40 ms burst and the same frames on the head-unit side did not wake the car. The car went back to sleep about 2 min after the wake. Bus silence for at least 60 s is the sleep indicator. 0x4F1 00 F0 x3 on M-CAN did not power the car down.";
 CM_ SG_ 1265 Remote_Session "byte 1: 0xF0 = asleep/idle, 0xC0 = awake, 0xD0 = remote window open";
 
 VAL_ 1265 Remote_Session 192 "Awake" 208 "Remote_Window" 240 "Asleep_Idle" ;
@@ -541,12 +548,14 @@ BO_ 1186 Seat_Heat_Vent_Control: 8 Vector__XXX
 CM_ BO_ 1186 "Seat_Heat_Vent_Control (0x4A2): D5 (byte 4). High nibble = driver, low nibble = passenger. F = idle/no-change. Ioniq5 values: 8=High, 7=Medium, 6=Low, 2=Off.";
 CM_ BO_ 1186 "0x4A2 touchscreen seat-warmer measurement, 2026-12-19: byte 4 = 0x8F / 0x7F / 0x6F / 0x2F = driver warmer high/med/low/off (0xFF filler frames between), passenger = 0xF7 / 0xF6 / 0xF2, in the same 3-frame bursts, D3 = 0x03 (local form). The physical AVN keyboard seat-warmer buttons emit no 0x4A2.";
 CM_ BO_ 1186 "Seat_Heat_Vent_Control (0x4A2) is really the head unit's generic remote-comfort command. Bytes 0/1 (D1/D2) are always 00 00. Byte 2 (D3) = command mask; byte 3 (D4) = command byte, bit 7 = request->apply commit; byte 4 (D5) = seat levels (high nibble driver, low nibble passenger: 2=Off, 6=Low, 7=Medium, 8=High, F=idle/no-change), which is why the apply phase's FF FF reads as Idle; byte 5 (D6) = 0xFF only in the apply phase; byte 6 (D7) = function/state byte. Every phase is 3 frames at ~25 Hz and the second phase 120 ms later repeats the mask with byte 2 = 0xFF ('apply'). Capture notes number the bytes D0..D7 (0-based).";
-CM_ SG_ 1186 Command_Mask "byte 2 (D3): 0x0F = climate start, 0x7F = climate + rear/side defrost, 0xDF = climate + seat warmers, 0xF3 = lock/unlock or session-open, 0xFF = apply/refresh";
+CM_ SG_ 1186 Command_Mask "byte 2 (D3): 0x0F = climate start, 0x7F = climate + rear/side defrost, 0xDF = climate + steering-wheel warmer, 0xF3 = lock/unlock or session-open, 0xFF = apply/refresh";
+CM_ BO_ 1186 "Notes from testing on a NA Ioniq 5: 0x4A2 00 00 DF C3 00 00 F0 00 x3 on M-CAN turns the steering-wheel warmer on: 0x418 byte 3 bit 0 becomes 1 and stays set. The same sequence worked with no frames on I-CAN. Steering-wheel OFF with D7=0x00 did not clear the bit, and D7 variants 0x00, 0xC0, 0xD0 and 0x40 did not turn the climate off. The 0x0F, 0x7F and 0xDF start masks with the FF apply and no I-CAN traffic did not start the climate.";
+CM_ BO_ 1186 "Lock/unlock replay measured 2026-12-18, 12.16 s total: 0x4F1 00 C0 at 1 Hz from 0 to 7 s; 0x4A2 00 00 F3 43 00 00 C0 00 x3 at 1.04 s; five apply bursts of 0x4A2 00 00 F3 C3 ... x3 at request+0.12, 1.00, 1.12, 1.48 and 1.60 s. Byte 6 of those five bursts is C0 40 C0 00 C0 for lock and C0 D0 F0 C0 F0 for unlock; the request carries C0 in both directions. 0x4F1 00 D0 at 7.04 s then 1 Hz and class 1 0x39B at 5 Hz run to 11.84 s; 0x0C7 00 00 00 01 00 00 00 00 x3 then zeros x3 at 8.20-8.40 s; 0x4F1 00 C0 x3 at 12.04-12.12 s. The class 1 0x39B and the 0x0C7 pair were each optional when the climate was already on. Every working variant used 0x4F1 00 C0 at tick 0.";
 CM_ SG_ 1186 Command_Byte "byte 3 (D4): bit 7 set in the apply phase (0x43->0xC3). 0x03 in local presses, 0x43/0xC3 in every 2026-11-04 cloud capture; bit 6 is unexplained.";
 CM_ SG_ 1186 Apply_Flag "byte 5 (D6): 0xFF in the apply burst, 0x00 in the request burst";
 CM_ SG_ 1186 State_Byte "byte 6 (D7): 0x00 plain climate, 0xF0 with front defrost / steering-wheel warmer (request and apply), 0xC0 then 0x40 = lock, 0xD0 then 0xF0 = unlock";
 
-VAL_ 1186 Command_Mask 15 "Climate_Start" 127 "Climate_Rear_Side_Defrost" 223 "Climate_Warmers" 243 "Lock_Unlock_or_Session_Open" 255 "Apply_or_Refresh" ;
+VAL_ 1186 Command_Mask 15 "Climate_Start" 127 "Climate_Rear_Side_Defrost" 223 "Climate_Steering_Wheel_Warmer" 243 "Lock_Unlock_or_Session_Open" 255 "Apply_or_Refresh" ;
 VAL_ 1186 Command_Byte 3 "Local_Request" 67 "Cloud_Request" 195 "Cloud_Apply" ;
 
 CM_ SG_ 1186 Seat_Level_Driver "byte 4 high nibble (mask 0xF0): 2=Off, 6=Low, 7=Med, 8=High, F=Idle";
@@ -567,6 +576,50 @@ CM_ SG_ 1125 Button_Counter "byte 2: increments by 1 per event (press and releas
 CM_ SG_ 1125 Button_Code_0_1 "bytes 0-1: change with every event (checksum / rolling value, not decoded)";
 VAL_ 1125 Climate_Button 4 "Press" 12 "Release" ;
 
+CM_ "FrameID: 0x47F";
+BO_ 1151 HVAC_TOUCH_BUTTONS: 8 Vector__XXX
+ SG_ TEMP_UP_BUTTON : 0|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ TEMP_DOWN_BUTTON : 2|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ AUTO_BUTTON : 8|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ SYNC_BUTTON : 12|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ FR_DEFROST_BUTTON : 20|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ RR_DEFROST_BUTTON : 22|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ FAN_SPEED_UP_BUTTON : 24|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ FAN_SPEED_DOWN_BUTTON : 26|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ AIR_DIRECTION_BUTTON : 28|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ AC_BUTTON : 40|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ DRIVER_ONLY_BUTTON : 44|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ RECIRC_BUTTON : 48|1@1+ (1,0) [0|1] "" Vector__XXX
+ SG_ HEAT_BUTTON : 52|1@1+ (1,0) [0|1] "" Vector__XXX
+
+CM_ BO_ 1151 "HVAC_TOUCH_BUTTONS (0x47F): head-unit climate-bar button frame on M-CAN. The signal names and bit positions match BO_ 1151 in imported_from_opendbc.dbc. TEMP_UP_BUTTON (byte 0 bit 0) and TEMP_DOWN_BUTTON (byte 0 bit 2) are added from the 2026-12-19 captures: byte 0 goes F0 to F1 on temp up and F0 to F4 on temp down. The payload is a state word and several bits are 1 at idle: F0 FC CF FC FF FF FC FF in tylerharvey/Ioniq5_CAN/CAN_logs/WiCAN_MITM/M-CAN_MITM_button_keyboard_auto_20261219-052857.csv, F0 FC 0F FC FF FF FC FF in tylerharvey/Ioniq5_CAN/CAN_logs/WiCAN_MITM/M-CAN_MITM_button_screen_auto_20261219-054009.csv, and FF FC FF FC FF FF FF FF in tylerharvey/Ioniq5_CAN/CAN_logs/WiCAN_MITM/M-CAN_MITM_button_keyboard_auto_20261219-051740.csv. A press sets the button bit for 0.1-0.4 s and then clears it: auto byte 1 bit 0 FC to FD, temp up byte 0 bit 0 F0 to F1, temp down byte 0 bit 2 F0 to F4, fan up byte 3 bit 0 FC to FD, front defrost byte 2 bit 4 CF to DF. A rear-defrost press changed byte 2 from CF to 0F (F0 FC 0F FC FF FF FC FF) and the value stayed, so the rear-defrost bit changes state and latches. Replaying 0x47F FF FF FF FD FF FF FF FF (FAN_SPEED_UP_BUTTON set) on M-CAN from READY (0x038 byte 0 = 0x04) started the climate: 0x2AD became 00 01 00 40 and 0x380 bytes 3-6 became 10 10 10 10. From Off_Awake (0x038 byte 0 = 0x01) the same frame did nothing. Injected SYNC set 0x038 byte 4 from 0x20 to 0x70; AC set it back to 0x20; fan down and AIR_DIRECTION changed 0x147 byte 5; DRIVER_ONLY changed 0x147; RECIRC and HEAT changed 0x1B3; byte 6 bit 2 changed 0x148. Temp up and temp down did not move 0x380 in that test. No 0x47F payload turned an in-car climate off: all 64 single-bit flips, 1.5 s holds of the 11 named signals, 12 fan-down presses, 00 / FF / complement payloads and the 0x651/0x652 nibbles left the climate on. The in-car stop is the 0x49F pair.";
+CM_ SG_ 1151 TEMP_UP_BUTTON "byte 0 bit 0 (mask 0x01): F0 -> F1 on a temp-up press";
+CM_ SG_ 1151 TEMP_DOWN_BUTTON "byte 0 bit 2 (mask 0x04): F0 -> F4 on a temp-down press";
+CM_ SG_ 1151 AUTO_BUTTON "byte 1 bit 0 (mask 0x01): FC -> FD on an auto press";
+CM_ SG_ 1151 SYNC_BUTTON "byte 1 bit 4 (mask 0x10)";
+CM_ SG_ 1151 FR_DEFROST_BUTTON "byte 2 bit 4 (mask 0x10): CF -> DF on a front-defrost press";
+CM_ SG_ 1151 RR_DEFROST_BUTTON "byte 2 bit 6 (mask 0x40)";
+CM_ SG_ 1151 FAN_SPEED_UP_BUTTON "byte 3 bit 0 (mask 0x01): FC -> FD on a fan-up press; this single frame starts the climate from READY";
+CM_ SG_ 1151 FAN_SPEED_DOWN_BUTTON "byte 3 bit 2 (mask 0x04)";
+CM_ SG_ 1151 AIR_DIRECTION_BUTTON "byte 3 bit 4 (mask 0x10)";
+CM_ SG_ 1151 AC_BUTTON "byte 5 bit 0 (mask 0x01)";
+CM_ SG_ 1151 DRIVER_ONLY_BUTTON "byte 5 bit 4 (mask 0x10)";
+CM_ SG_ 1151 RECIRC_BUTTON "byte 6 bit 0 (mask 0x01)";
+CM_ SG_ 1151 HEAT_BUTTON "byte 6 bit 4 (mask 0x10)";
+VAL_ 1151 TEMP_UP_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 TEMP_DOWN_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 AUTO_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 SYNC_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 FR_DEFROST_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 RR_DEFROST_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 FAN_SPEED_UP_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 FAN_SPEED_DOWN_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 AIR_DIRECTION_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 AC_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 DRIVER_ONLY_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 RECIRC_BUTTON 0 "Released" 1 "Pressed" ;
+VAL_ 1151 HEAT_BUTTON 0 "Released" 1 "Pressed" ;
+
 CM_ "FrameID: 0x4C5 (Charge_Limit_Control). AC limit in byte 4 (D5), DC limit in byte 5 (D6); raw code = 2x percent (0x64=50, 0x8C=70, 0xA0=80, 0xB4=90, 0xC8=100), 0xFF = off. Same frame/signals as ev6-2024.dbc; the head unit sends: FF FF 3F FF <ac> <dc> FF FF three times at ~40 ms, then FF FF FF FF FF FF FF FF three times as a release. The car-side echoes below (0x1F9/0x25D/0x329/0x333/0x334) flip within ~50 ms of the burst. On a sleeping car (for remote access control), it's more complicated. M-CAN only doesn't work, and I-CAN is needed to wake the car.";
 CM_ BO_ 1221 "Charge_Limit_Control (0x4C5): byte 4 = AC charge limit %, byte 5 = DC charge limit %, factor 0.5. See also ev6-2024.dbc.";
 CM_ SG_ 1221 AC_Charge_Limit "byte 4 (D5)";
@@ -574,6 +627,21 @@ CM_ SG_ 1221 DC_Charge_Limit "byte 5 (D6)";
 BO_ 1221 Charge_Limit_Control: 8 Vector__XXX
  SG_ AC_Charge_Limit : 32|8@1+ (0.5,0) [0|100] "%" Vector__XXX
  SG_ DC_Charge_Limit : 40|8@1+ (0.5,0) [0|100] "%" Vector__XXX
+
+CM_ "FrameID: 0x4DD";
+BO_ 1245 Unknown_04DD: 8 Vector__XXX
+ SG_ DATA : 0|64@1+ (1,0) [0|0] "" Vector__XXX
+
+CM_ BO_ 1245 "0x4DD: head-unit frame at 4 Hz. Idle payload is 00 00 00 00 08 00 00 00, and 00 00 00 00 04 00 00 00 in tylerharvey/Ioniq5_CAN/CAN_logs/WiCAN_MITM/M-CAN_MITM_climate_start_nothing_62F_1.csv. Byte 2 is 0xFE while the head unit has a request pending and returns to 0x00 at the apply: the pending frame is 00 00 FE 00 04 00 00 00 at the start of that capture and the idle frame 00 00 00 00 04 00 00 00 from 7.240 s. Another capture showed 00 00 FE 00 08 00 00 00 for 28 ms. Other bytes are not decoded.";
+
+CM_ "FrameID: 0x4EB";
+BO_ 1259 LOCAL_TIME2: 8 Vector__XXX
+ SG_ HOURS : 15|5@0+ (1,0) [0|31] "" Vector__XXX
+ SG_ MINUTES : 21|6@0+ (1,0) [0|63] "" Vector__XXX
+ SG_ SECONDS : 24|6@1+ (1,0) [0|63] "" Vector__XXX
+ SG_ NEW_SIGNAL_3 : 39|1@0+ (1,0) [0|1] "" Vector__XXX
+
+CM_ BO_ 1259 "LOCAL_TIME2 (0x4EB): head-unit local clock frame at 4 Hz. The signal layout matches BO_ 1259 in imported_from_opendbc.dbc. Examples: 08 98 36 2E 00 00 00 00 = 19:54:46, 08 98 36 31 80 00 00 00 = 19:54:49 with NEW_SIGNAL_3 = 1, 20 A0 15 34 00 00 00 00 = 20:21:52, 20 A0 16 01 80 00 00 00 = 20:22:01. NEW_SIGNAL_3 (byte 4 bit 7) flips from 0 to 1 at 3890.052 s in an awake cloud-start capture and stays 1; its purpose is unknown.";
 
 CM_ "FrameID: 0x1F9";
 CM_ BO_ 505 "Car-side charge-limit status echo (~200 ms periodic). Byte 2 (D3) = AC charge limit %, byte 3 (D4) = DC charge limit % (factor 0.5). Reply-run baseline (no active 0x4C5) is D3=D4=0xB4 (90%); an injected AC 80% flips D3 to 0xA0 and an injected DC 80% flips D4 to 0xA0, both reverting when the 0x4C5 goes passive. The no-reply run's AC 80%/100% injections leave D3/D4 untouched (only a one-off 100->90 baseline step at ~t=25.1 s). Other bytes not mapped.";
@@ -1591,14 +1659,14 @@ BO_ 923 TMU_01_200ms: 8 TMU
  SG_ Command_Class : 40|8@1+ (1,0) [0|255] "" TMU
  SG_ Session_Phase : 48|8@1+ (1,0) [0|255] "" TMU
 
-CM_ BO_ 923 "TMU_01_200ms (0x39B) - the telematics side of a remote climate / lock / charge session. Seen on I-CAN only, never on M-CAN. Idle traffic is 00 00 00 00 00 03 10 00; a live session is 50 <climate temp setpoint> 00 <counter> 00 03 10 00 at 5 Hz, and the 00 03 10 00 tail clears to zeros ~8.3 s in. Byte 1 (D2) is the climate setpoint (0x06=17.0, 0x10=22.0, 0x11=22.5, 0x12=23.0 C) and it precedes the matching code in 0x2AC byte 4 (~0.5 s) and 0x380 bytes 3-6 (~1.7 s), so the HVAC reports what this frame controls. A charge-limit session is the same tail with Command_Class 0x02; the class-2 run began ~4.4 s before the head unit's M-CAN 0x4C5 burst and ran until the next class-1 session open.";
+CM_ BO_ 923 "TMU_01_200ms (0x39B) - the telematics side of a remote climate / lock / charge session, seen on I-CAN only and never on M-CAN. It runs at 5 Hz; byte 3 (D4) is a counter that steps +0x04 and wraps at 0x40. Idle traffic is 00 00 00 <counter> 00 00 00 00. The running heartbeat is 50 <setpoint> 00 <counter> 00 00 00 00 (class 0, phase 0). A running heartbeat with class 3 and phase 0x10 instead makes the car treat a new start as a stop (0x2AD oscillates 00 01 <-> 00 02), so the class and phase bytes are zero during the plain heartbeat. Byte 1 (D2) is the climate setpoint (0x06=17.0, 0x10=22.0, 0x11=22.5, 0x12=23.0 C) and it precedes the matching code in 0x2AC byte 4 (~0.5 s) and 0x380 bytes 3-6 (~1.7 s), so the HVAC reports what this frame controls. Byte 0 is the session state: 0x00, 0x50 running, 0x40 closing. A stop is a class 1 phase 0x10 preamble (3-7 s), then class 3 phase 0x10 (~1 s), then class 3 phase 0x14 (two frames 200 ms apart); the car turns off ~90 ms after the phase 0x14. No 0x4A2 appears near a stop. An awake start announces the session as 00 00 00 <counter> 00 01 10 00 for ~12 s before the request (head-unit-button start: class 3 from D0+97 ms; cloud start: class 1 from D0+95 ms, then class 3 phase 0x10 for 0.8 s and one class 0 phase 0x10). Class 1 phase 0x10 is also the stop preamble. A charge-limit session uses class 2; the class-2 run began ~4.4 s before the head unit's M-CAN 0x4C5 burst and ran until the next class-1 session open.";
 CM_ SG_ 923 Setpoint_Raw "byte 1 (D2): raw setpoint, 0x06=17.0 C, 0x10=22.0 C, 0x16=25.0 C. 0x00 = no setpoint announced (idle).";
 CM_ SG_ 923 Session_Counter "byte 3 (D4): seen stepping +0x04 and wrapping at 0x40 (16 values over 3 s at 5 Hz); one 0x01 was seen at a session start, so the step rule is not fully understood.";
-CM_ SG_ 923 Command_Class "byte 5 (D6): 0x01 lock/unlock, 0x02 charge limit, 0x03 climate. Not settled: a cloud climate start used 0x01.";
-CM_ SG_ 923 Session_Phase "byte 6 (D7): 0x10 normally, 0x14 in the climate closing frame (40 06 00 18 00 03 14 00).";
+CM_ SG_ 923 Command_Class "byte 5 (D5): 0x01 lock/unlock, session announce (cloud start, stop preamble, 2026-12-18 lock/unlock replay); 0x02 charge limit; 0x03 climate phase, in-car announce and stop. The plain running heartbeat uses 0.";
+CM_ SG_ 923 Session_Phase "byte 6 (D6): 0x10 for the announce and stop phases, 0x14 in the stop closing phase (two frames, 200 ms apart); 0x00 in the plain running heartbeat.";
 
 VAL_ 923 Session_State 0 "Pending_or_Idle" 64 "Closing" 80 "Running" ;
-VAL_ 923 Command_Class 1 "Lock_Unlock" 2 "Charge_Limit" 3 "Climate" ;
+VAL_ 923 Command_Class 0 "None_or_Heartbeat" 1 "Session_Announce_or_Stop_Preamble" 2 "Charge_Limit" 3 "Climate_or_Stop_Phase" ;
 BO_ 929 TPMS_01_200ms_1: 8 TPMS
  SG_ DATA : 0|64@1+ (1,0) [0|0] "" TPMS
 
