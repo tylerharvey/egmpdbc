@@ -1,0 +1,76 @@
+Max. % Charge: frame ID 0x4C5(command) & 0x1F9(state)
+
+DC Charger:
+50% Command:
+0x4C5 D6: 64 x3
+0x4C5 D6: FF x3
+50% State:
+0x1F9 D4: 64
+
+60% Command:
+0x4C5 D6: 78 x3
+0x4C5 D6: FF x3
+60% State:
+0x1F9 D4: 78
+
+70%: Command:
+0x4C5 D6: 8C x3
+0x4C5 D6: FF x3
+70% State:
+0x1F9 D4: 8C
+
+80% Command: Command:
+0x4C5 D6: A0 x3
+0x4C5 D6: FF x3
+80% State:
+0x1F9 D4: A0
+
+90% Command:
+0x4C5 D6: B4 x3
+0x4C5 D6: FF x3
+90% State:
+0x1F9 D4: B4
+
+
+100% Command:
+0x4C5 D6: C8 x3
+0x4C5 D6: FF x3
+100% State:
+0x1F9 D4: C8
+
+AC Charger:
+50% Command:
+0x4C5 D5: 64 x3
+0x4C5 D5: FF x3
+100% State:
+0x1F9 D1/D7: 78
+
+60% Command: D5 78->FF
+0x4C5 D5: 78 x3
+0x4C5 D5: FF x3
+100% State:
+0x1F9 D1/D7: A0
+
+70% Command: D5 8C->FF
+0x4C5 D5: 8C x3
+0x4C5 D5: FF x3
+70% State:
+0x1F9 D1/D7: C8
+
+80% Command: D5 A0->FF
+0x4C5 D5: A0 x3
+0x4C5 D5: FF x3
+80% State:
+0x1F9 D1/D7: F5
+
+90% Command:
+0x4C5 D5: B4 x3
+0x4C5 D5: FF x3
+90% State:
+0x1F9 D1/D7: 1D
+
+100% Command:
+0x4C5 D5: C8 x3
+0x4C5 D5: FF x3
+100% State:
+0x1F9 D1/D7: 4A

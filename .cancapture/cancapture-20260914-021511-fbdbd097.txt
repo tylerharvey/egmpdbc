@@ -1,0 +1,4 @@
+alternative READY frame that distinguishes off vs ready vs utility mode. Frame ID 0x2AE. Broadcast at 5Hz.
+D5: 00 => off/acc
+D5: 01 => ready (+ maybe other modes?)
+D5: 06 => utility mode

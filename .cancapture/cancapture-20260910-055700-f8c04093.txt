@@ -1,0 +1,5 @@
+utility mode: 
+D3:   80 x3 at 25 Hz
+then 00 x3 at 25 Hz
+where bytes in big endian (SavvyCAN/SavvyLens default) ordering are
+D1 D2 D3 D4 D5 D6 D7 D8

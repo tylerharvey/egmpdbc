@@ -1,0 +1,9 @@
+Cluster Brightness: frame ID 0x474(command)
+
+Brightness Up Command
+0x474 D8: 4A x3
+0x474 D8: 0A x3
+
+Brightness Down Command
+0x474 D8: 8A x3
+0x474 D8: 0A x3

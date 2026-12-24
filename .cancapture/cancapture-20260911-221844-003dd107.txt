@@ -1,0 +1,9 @@
+Drivers Seat Ventilation State: frame ID 0x496
+High
+D1: 2e
+Medium
+D1: 26
+Low
+D1: 1e
+Off
+D1: 16

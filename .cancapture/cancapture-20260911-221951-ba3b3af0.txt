@@ -1,0 +1,9 @@
+Passenger Seat Heat State:  frame ID 0x475
+High
+D1: 46
+Medium
+D1: 4e
+Low
+D1: 36
+Off
+D1: 16

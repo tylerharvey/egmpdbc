@@ -1,0 +1,12 @@
+battery conditioning mode box: frame ID 0x0C7
+On: 
+D4: E8, D5: 07 x3 at 25 Hz
+D4: E0, D5: 07 x3 at 25 Hz
+Off: 
+D4: F0, D5: 07 x3 at 25 Hz
+D4: E0, D5: 07 x3 at 25 Hz
+
+Other:
+D4: 10, D5: 00 x3 at 25 Hz
+Unclear why this gets sent. 
+Completely empty (00 all bytes) also sometimes get sent.

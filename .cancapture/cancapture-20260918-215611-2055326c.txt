@@ -1,0 +1,13 @@
+Cabin Set Temp: frame ID 0x4A0(command) & 0x380(state)
+
+Drivers Side Command (62 -> 82):
+0x4A0 D2: 06 through 1A x3
+0x4A0 D2: FF x3
+Drivers Side State:
+0x380 D4 or D5: 06 through 1A
+
+Passenger Side Command (62 -> 82):
+0x4A0 D8: 06 through 1A x3
+0x4A0 D8: FF x3
+Passenger Side State:
+0x380 D6 or D7: 06 through 1A

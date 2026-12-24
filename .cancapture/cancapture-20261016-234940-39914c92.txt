@@ -1,0 +1,12 @@
+Remote Lock (0x4A2)
+D4 increments +80 (73 -> F3). D7 flips (FF -> 7F)
+00 00 FF 73 FF FF FF 00 x4 (Prepare)
+00 00 FF F3 FF FF 7F 00 x4 (Execute Lock)
+00 00 FF F3 FF FF FF 00 x3 (Finish)
+
+Remote Unlock (0x4A2)
+D4 increments +80 (43 -> C3). D7 counts up (C0 -> D0 -> F0)
+00 00 FF 43 FF FF C0 00 x4 (Prepare)
+00 00 FF C3 FF FF C0 00 x4 (Execute Step 1)
+00 00 FF C3 FF FF D0 00 x4 (Execute Step 2)
+00 00 FF C3 FF FF F0 00 x2 (Finish)

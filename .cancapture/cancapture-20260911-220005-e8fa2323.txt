@@ -1,0 +1,21 @@
+Rear Left Heated Seat: frame ID 0x4A2(command) & 0x438(state)
+
+Rear Left Seat:
+
+High Command
+0x4A2 D6: 8F x3
+0x4A2 D6: FF x3
+High State:
+0x438 D1: 41
+
+Low Command
+0x4A2 D6: 6F x3
+0x4A2 D6: FF x3
+Low State:
+0x438 D1: 31
+
+Off Command
+0x4A2 D6: 2F x3
+0x4A2 D6: FF x3
+Off State:
+0x438 D1: 11

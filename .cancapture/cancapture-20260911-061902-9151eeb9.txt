@@ -1,0 +1,4 @@
+battery conditioning mode status: 0x25B and 0x25D
+frame                          byte  DISABLED    ENABLED
+0x25D (BO_ 605)    D6     0x40               0x80
+0x25B (BO_ 601)    D4     0x00               0x40

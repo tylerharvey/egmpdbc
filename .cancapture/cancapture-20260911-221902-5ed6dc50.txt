@@ -1,0 +1,9 @@
+Drivers Seat Heat State: frame ID 0x496
+High
+D1: 46
+Medium
+D1: 4e
+Low
+D1: 36
+Off
+D1: 16

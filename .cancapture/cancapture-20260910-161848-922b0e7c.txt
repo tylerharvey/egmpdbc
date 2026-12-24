@@ -1,0 +1,5 @@
+edited: utility mode: frame ID 0x0C7
+D3: 80, D4: E0, D5: 07 x3 at 25 Hz
+D3: 00, D4 E0, D5: 07 x3 at 25 Hz
+where bytes in big endian (SavvyCAN/SavvyLens default) ordering are
+D1 D2 D3 D4 D5 D6 D7 D8

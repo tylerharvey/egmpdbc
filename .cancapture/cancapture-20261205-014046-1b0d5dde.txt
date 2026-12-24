@@ -1,0 +1,13 @@
+Charge Port Door: frame ID 0x4A2(command) & 0x3AA(state)
+
+Open Command:
+0x4A2 D4: 10 x3
+0x4A2 D4: 30 x3 
+Open State:
+0x3AA D5: 52
+
+Close Command:
+0x4A2 D4: 20 x3
+0x4A2 D4: 30 x3 
+Close State:
+0x3AA D5: 54

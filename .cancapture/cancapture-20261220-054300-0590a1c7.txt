@@ -1,0 +1,17 @@
+Hazard Lights: frame ID 0x4D8(command) & 0x413(state)
+
+Working payload 41 10 F0 F0 40 F2 FE 3C, I didn't get to try just toggling D6
+
+On / Flash Command (triggers 2-flash pulse):
+0x4D8: 41 10 F0 F0 40 D2 FE 3C x3
+0x4D8: 41 10 F0 F0 40 F2 FE 3C x3
+
+Off Command:
+0x4D8: 41 10 F0 F0 40 C2 FE 3C x3
+0x4D8: 41 10 F0 F0 40 F2 FE 3C x3
+
+State (0x413):
+Active D2: 0x05
+Inactive D2: 0x00
+Both L+R Lamps Lit D3: 0x50
+Lamps Dark D3: 0x00

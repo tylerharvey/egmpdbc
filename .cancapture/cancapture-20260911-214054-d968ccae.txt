@@ -1,0 +1,48 @@
+V2L Minimum Charge %: frame ID 0x0C7(command) & 0x151(state)
+20% Command
+0x0C7 D2: 28 x 3
+0x0C7 D2: FF x 3
+20% State
+0x151 D7: 28
+
+
+30% Command
+0x0C7 D2: 3C x 3
+0x0C7 D2: FF x 3
+30% State
+0x151 D7: 3C
+
+
+40% Command
+0x0C7 D2: 50 x 3
+0x0C7 D2: FF x 3
+40% State
+0x151 D7: 50
+
+
+50% Command
+0x0C7 D2: 64 x 3
+0x0C7 D2: FF x 3
+50% State
+0x151 D7: 64
+
+
+60% Command
+0x0C7 D2: 78 x 3
+0x0C7 D2: FF x 3
+60% State
+0x151 D7: 78
+
+
+70% Command
+0x0C7 D2: 8C x 3
+0x0C7 D2: FF x 3
+70% State
+0x151 D7: 8C
+
+
+80% Command
+0x0C7 D2: A0 x 3
+0x0C7 D2: FF x 3
+80% State
+0x151 D7: A0
